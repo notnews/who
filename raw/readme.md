@@ -24,3 +24,11 @@ Stanford Cable TV news analyzer (contains list of ~1400 individuals with at leas
 * Source: https://tvnews.stanford.edu/data/people
 * Download date: 26 Sep 2020
 
+
+#### federal-terms.csv
+
+The [congress-legislators roster](https://github.com/unitedstates/congress-legislators/tree/822fa5b2f30bf037fa50183970fc2438af710650) supplies service dates for House members and delegates, senators, presidents and vice presidents. The extract has 2,993 overlapping terms for 1,008 people. It keeps original term dates, including dates outside the window. The window starts on January 1, 2010, when [Stanford's archive begins](https://news.stanford.edu/stories/2020/08/stanford-launches-ai-powered-tv-news-analyzer), and ends on August 1, 2020, the date of the archived list. A term qualifies if it started by the last day and ended after the first day.
+
+The extract includes GovTrack and Bioguide IDs, campaign IDs separated by a vertical bar, the official name when available, the Wikipedia title recorded in the roster and the source office code. The codes `rep`, `sen`, `prez` and `viceprez` identify the House, Senate, presidency and vice presidency. Dates describe service only. No individual broadcasts are dated in the screen-time list.
+
+To rebuild the extract from the repository root, run `.venv/bin/python scripts/federal_terms.py`. The script checks all three source files against their recorded SHA-256 digests. To use local copies of `legislators-current.yaml`, `legislators-historical.yaml` and `executive.yaml`, add `--source-dir DIRECTORY`. The ordinary analysis uses the checked-in CSV offline.
