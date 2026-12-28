@@ -13,7 +13,7 @@ We have four hypotheses.
 
 Stanford's August 2020 list includes 1,489 names with at least ten hours of estimated screen time. After excluding presenters, 1,225 names remain. Our [original crosswalk](output/name-to-icpsr.csv) proposes IDs for 388 of them. The [50 most visible names](output/top50.png) account for 60.19% of the 1,685,886 person-minutes in that group. [Excluding Trump and Obama](output/top50-without-trump-obama.png), the next 50 account for 50.23% of the remaining minutes.
 
-For 244 of the 388 names, the proposed ID and name match someone who served in the House, Senate, presidency or vice presidency during the study period. These 244 names account for 1,161,119 person-minutes. The other 144 account for 524,767.
+We [checked 14 names against dated broadcasts](scripts/review.md). We could link 245 of the 388 original proposals and three additional names to someone who served in the House, Senate, presidency or vice presidency during the study period. Together these 248 names account for 1,173,471 person-minutes. The remaining 143 proposals account for 519,713. The broadcasts identify guests on particular programs. The attribution of each name's full screen time to one person remains an assumption.
 
 ![Estimated person-minutes by federal service, including all unclassified proposals](output/service.png)
 
@@ -25,7 +25,7 @@ We compare the distribution of scores when each name counts equally with the dis
 
 ![Shares of names and screen minutes at or below each Voteview or DIME score](output/ideology.png)
 
-Among 242 names with Voteview scores, the mean absolute score is 0.457 per name and 0.464 when weighted by minutes. This comparison describes people who made the list. The file omits anyone below the screen-time threshold and gives no breakdown by channel. It cannot establish whether outlets favor extremists or whether that tendency differs by party and channel.
+Among 246 names with Voteview scores, the mean absolute score is 0.454 per name and 0.462 when weighted by minutes. This comparison describes people who made the list. The file omits anyone below the screen-time threshold and gives no breakdown by channel. It cannot establish whether outlets favor extremists or whether that tendency differs by party and channel.
 
 The [manuscript](ms/polarnews.tex) describes a separate study of transcripts and online news. Screen time does not measure citations, invitations or statements by guests.
 

@@ -63,6 +63,43 @@ def screen_time() -> pd.DataFrame:
     )
 
 
+def apply_review(people: pd.DataFrame, review: pd.DataFrame) -> pd.DataFrame:
+    """Check each decision against the archived name, ID and minutes."""
+    result = people.merge(
+        review.drop(columns="reason"),
+        how="outer",
+        on=["name", "minutes", "proposed_id"],
+        validate="1:1",
+        indicator=True,
+        sort=False,
+    )
+    if result._merge.eq("right_only").any() or not people.name.is_unique:
+        raise ValueError("Review does not match the archived proposals")
+    selected = result._merge.eq("both")
+    decision = result.decision
+    change = decision.isin(["add", "replace"])
+    if (
+        (
+            selected
+            & ~decision.isin(["add", "replace", "withhold", "unresolved"])
+        ).any()
+        or (selected & result.presenter.notna()).any()
+        or (decision.eq("add") & result.proposed_id.notna()).any()
+        or (
+            decision.isin(["replace", "withhold"]) & result.proposed_id.isna()
+        ).any()
+        or not change.equals(result.reviewed_id.notna())
+    ):
+        raise ValueError("Invalid review decision")
+    result.loc[change, "icpsr"] = result.loc[change, "reviewed_id"]
+    result.loc[decision.eq("withhold"), "icpsr"] = pd.NA
+    if result.icpsr.dropna().duplicated().any():
+        raise ValueError("Two names use the same ID after review")
+    return result.drop(columns=["_merge", "reviewed_id"]).sort_values(
+        ["minutes", "name"], ascending=[False, True], ignore_index=True
+    )
+
+
 # 2. A campaign is evidence of candidacy, never of service.
 def dime() -> pd.DataFrame:
     cols = [
@@ -122,6 +159,35 @@ def roster_names(
     return aliases.groupby("key").govtrack.agg(set)
 
 
+def fec_links(terms: pd.DataFrame) -> pd.DataFrame:
+    """Keep only campaign IDs unique to a single roster member."""
+    pairs = terms.dropna(subset="fec")[["govtrack", "fec"]]
+    ids = pairs.fec.str.split("|", regex=False)
+    pairs = pairs.assign(fec=ids).explode("fec").drop_duplicates()
+    return pairs.drop_duplicates("fec", keep=False)
+
+
+def dime_ids(
+    matches: pd.DataFrame,
+    terms: pd.DataFrame,
+    candidates: pd.Series,
+    use_fec: bool,
+) -> pd.Series:
+    """Use the supplied ID first, then one unambiguous FEC candidate ID."""
+    linked = matches.govtrack.notna()
+    ids = matches.icpsr.where(linked & matches.icpsr.isin(candidates))
+    if use_fec:
+        pairs = fec_links(terms)
+        available = pairs.loc[pairs.fec.isin(candidates)]
+        unique = available.drop_duplicates("govtrack", keep=False)
+        ids = ids.fillna(
+            matches.govtrack.map(unique.set_index("govtrack").fec)
+        )
+    if ids.dropna().duplicated().any():
+        raise ValueError("Multiple matches use the same DIME candidate ID")
+    return ids
+
+
 def service_links(
     assigned: pd.DataFrame, terms: pd.DataFrame, members: pd.DataFrame
 ) -> pd.DataFrame:
@@ -135,9 +201,7 @@ def service_links(
         )
     bio = terms.dropna(subset="bioguide_id")[["bioguide_id", "govtrack"]]
     by_bio = bio.drop_duplicates().set_index("bioguide_id").govtrack
-    fec = terms.dropna(subset="fec")[["fec", "govtrack"]]
-    fec = fec.assign(fec=fec.fec.str.split("|", regex=False)).explode("fec")
-    by_fec = fec.drop_duplicates().set_index("fec").govtrack
+    by_fec = fec_links(terms).set_index("fec").govtrack
 
     vote = members.loc[members.icpsr.isin(assigned.icpsr)]
     records = vote[["icpsr", "bioname", "bioguide_id"]].drop_duplicates()
@@ -202,14 +266,24 @@ def latest(
     return scores.rename(columns={period: label})
 
 
-def build() -> pd.DataFrame:
+def build(*, reviewed: bool = True, use_fec: bool = True) -> pd.DataFrame:
     people = screen_time()
+    people["proposed_id"] = people.icpsr
+    if reviewed:
+        review = pd.read_csv(
+            RAW / "identity-review.csv",
+            dtype={"proposed_id": str, "reviewed_id": str},
+        )
+        people = apply_review(people, review)
+    else:
+        people["decision"] = pd.NA
     members = pd.read_csv(RAW / "HSall_members.csv", dtype={"icpsr": str})
     terms = pd.read_csv(RAW / "federal-terms.csv")
     assigned = people.loc[people.icpsr.notna(), ["icpsr", "name"]]
     matches = service_links(assigned, terms, members)
     campaigns = dime()
-    campaigns = campaigns.loc[campaigns.icpsr.isin(assigned.icpsr)]
+    ids = pd.concat([assigned.icpsr, fec_links(terms).fec])
+    campaigns = campaigns.loc[campaigns.icpsr.isin(ids)]
     candidacies = campaigns.loc[
         ~campaigns.seat.isin(
             ["federal:committee", "state:committee", "federal:527"]
@@ -224,9 +298,11 @@ def build() -> pd.DataFrame:
         "DIME only"
     )
 
-    ids = matches.loc[matches.govtrack.notna(), "icpsr"]
+    matches["dime_id"] = dime_ids(matches, terms, candidacies.icpsr, use_fec)
     vote = members.loc[members.icpsr.isin(matches.voteview_id.dropna())]
-    dime_rows = candidacies.loc[candidacies.icpsr.isin(ids)]
+    dime_rows = candidacies.loc[
+        candidacies.icpsr.isin(matches.dime_id.dropna())
+    ]
     vv = latest(vote, "nominate_dim1", "congress", "congress")
     matches = matches.merge(
         vv.rename(columns={"icpsr": "voteview_id"}),
@@ -239,13 +315,28 @@ def build() -> pd.DataFrame:
         latest(dime_rows, "contributor.cfscore", "cycle", "contributor_cycle"),
     ]
     for values in scores:
-        matches = matches.merge(values, on="icpsr", how="left", validate="1:1")
+        matches = matches.merge(
+            values.rename(columns={"icpsr": "dime_id"}),
+            on="dime_id",
+            how="left",
+            validate="m:1",
+        )
 
     out = people.merge(
         matches, how="left", on=["name", "icpsr"], validate="1:1"
     )
     out.loc[out.icpsr.isna(), "status"] = "No proposed ID"
     out.loc[out.presenter.notna(), "status"] = "Presenter"
+    out.loc[out.decision.eq("withhold"), "status"] = "Conflicting evidence"
+    if reviewed:
+        accepted = out.decision.isin(["add", "replace"])
+        rejected = out.decision.isin(["withhold", "unresolved"])
+        if (accepted & out.service.isna()).any() or (
+            rejected & out.service.notna()
+        ).any():
+            raise ValueError("Review decisions and roster links disagree")
+    # Preserve the original ID even when the reviewed link changed or failed.
+    out["icpsr"] = out.pop("proposed_id")
     if not out.minutes.equals(people.minutes) or out.status.isna().any():
         raise ValueError("Lost screen minutes or unfinished links")
     for col in ["congress", "recipient_cycle", "contributor_cycle"]:
@@ -262,7 +353,7 @@ if __name__ == "__main__":
     )
     logging.info(
         "By service\n%s",
-        result[result.icpsr.notna()]
+        result[result.icpsr.notna() | result.service.notna()]
         .fillna({"service": "Unclassified"})
         .groupby("service")
         .minutes.agg(["size", "sum"]),

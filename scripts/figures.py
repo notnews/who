@@ -133,7 +133,7 @@ def rankings(people: pd.DataFrame) -> None:
 
 
 def service_table(people: pd.DataFrame) -> pd.DataFrame:
-    assigned = people.dropna(subset=["icpsr"])
+    assigned = people.loc[people.icpsr.notna() | people.service.notna()]
     groups = assigned.service.replace(CHAMBERS).fillna("Unclassified")
     table = assigned.groupby(groups).minutes.agg(names="size", minutes="sum")
     matched = table.drop(index="Unclassified").sort_values(
@@ -144,10 +144,12 @@ def service_table(people: pd.DataFrame) -> pd.DataFrame:
 
 def service_chart(people: pd.DataFrame) -> None:
     table = service_table(people)
+    base = people.icpsr.notna().sum()
+    added = table.names.sum() - base
     dots(
         table,
         "Screen time by federal office in the linked sample",
-        f"{table.names.sum()} proposed IDs  ·  "
+        f"{base} proposals + {added} additions  ·  "
         f"{table.minutes.sum():,} person-minutes"
         "  ·  January 2010 through August 1, 2020",
         "service.png",
