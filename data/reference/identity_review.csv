@@ -1,0 +1,15 @@
+name,minutes,proposed_id,decision,reviewed_id,reason
+chris murphy,4389,SC142654,replace,20707,The broadcasts identify Connecticut's senator. The proposed state campaign is in South Carolina.
+robert gibbs,4079,21165,unresolved,,The broadcast identifies the White House press secretary. The proposed ID belongs to Representative Bob Gibbs.
+donald trump jr,3667,,unresolved,,The program distinguishes the son from the father. Dropping the suffix would match his father.
+charlie dent,3217,,add,20526,The broadcasts identify the Pennsylvania representative.
+beto orourke,3047,,add,21361,The broadcasts identify the Texas representative in a Senate campaign and after leaving the House.
+jesse jackson,1520,P40001018,unresolved,,The speaker identifies Jesse Jackson Jr. as his son. The son served in the House.
+john f kennedy,1473,99902,unresolved,,An assassination retrospective concerns the president. A normalized name also matches Louisiana's senator.
+jamie raskin,1407,MD8445,replace,21741,The broadcasts identify Maryland's representative. The proposed ID refers to a state campaign.
+patrick murphy,1145,21319,unresolved,,Programs identify both a Pennsylvania representative and a Florida representative. Their minutes cannot be separated.
+josh hawley,1034,,add,41901,The broadcasts identify Missouri's senator. Some earlier broadcasts do not identify a guest by that name.
+mike gallagher,1020,21720,withhold,,Both the radio host and the Wisconsin representative appear in programs with this label.
+evan bayh,969,10800,replace,49901,The broadcasts identify Indiana Senator Evan Bayh. The proposed ID belongs to Birch Bayh.
+dennis ross,691,21117,withhold,,The broadcasts identify the diplomat. The proposed ID belongs to a Florida representative.
+johnny rutherford,673,21744,unresolved,,Neither program identifies Representative John Rutherford by surname in the captions.
