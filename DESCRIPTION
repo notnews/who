@@ -1,0 +1,34 @@
+Package: who
+Type: Project
+Title: Who Is Covered on the News?
+Version: 0.1.0
+Description: Link Stanford Cable TV News Analyzer screen-time estimates to
+    Voteview, DIME, and federal service records to study politician visibility
+    and ideology on cable television news.
+Encoding: UTF-8
+Depends:
+    R (>= 4.3)
+Imports:
+    checkmate,
+    cli,
+    digest,
+    dplyr,
+    forcats,
+    ggplot2,
+    here,
+    purrr,
+    ragg,
+    readr,
+    rlang,
+    rvest,
+    scales,
+    stringi,
+    stringr,
+    tibble,
+    tidyr,
+    yaml
+Suggests:
+    lintr,
+    styler,
+    testthat
+Config/testthat/edition: 3
